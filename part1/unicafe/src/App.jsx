@@ -40,8 +40,8 @@ const App = () => {
     neutral: 0,
     bad: 0
   })
-
-  const handleClickGood = () =>setScore({ ...scores, good: scores.good + 1})
+  
+  const handleClickGood = () => setScore({ ...scores, good: scores.good + 1})
   const handleClickNeutral = () => setScore({ ...scores, neutral: scores.neutral + 1})
   const handleClickBad = () => setScore({ ...scores, bad: scores.bad + 1})
 
