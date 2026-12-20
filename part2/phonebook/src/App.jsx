@@ -1,26 +1,8 @@
 import { useState, useEffect } from 'react'
-import axios from 'axios'
-
-const Filter = ({filter, handleFilter}) => <input value={filter} onChange={handleFilter}/>
-
-const PersonForm = ({
-  newName, 
-  newNumber,
-  handleNameChange,
-  handleNumberChange,
-  handleSubmit}) => {
-  return(
-    <form onSubmit={handleSubmit}>
-        <div>name: <input value={newName} onChange={handleNameChange}/></div>
-        <div>number: <input value={newNumber} onChange={handleNumberChange}/></div>
-        <div><button type="submit">add</button></div>
-      </form>
-  )
-}
-
-const Person = ({person}) => <p>{person.name} {person.number}</p>
-
-const Persons = ({personsToShow}) => <div>{personsToShow.map(person => <Person key={person.name} person={person}/>)}</div>
+import personsService from './services/persons'
+import Persons from './components/Persons'
+import PersonForm from './components/PersonsForm'
+import Filter from './components/Filter'
 
 const App = () => {
   const [persons, setPersons] = useState([])
@@ -29,10 +11,10 @@ const App = () => {
   const [filter, setFilter] = useState('')
 
   useEffect(() => {
-    axios
-      .get('http://localhost:3001/persons')
-      .then(response => {
-        setPersons(response.data)
+      personsService
+      .getAll()
+      .then(initalPersons => {
+        setPersons(initalPersons)
       })
   }, [])
 
@@ -40,31 +22,49 @@ const App = () => {
     person.name.toLowerCase().includes(filter.toLowerCase())
   )
 
-  const handleNameChange = (event) => {
-    setNewName(event.target.value)
-  }
-  const handleNumberChange = (event) => {
-    setNewNumber(event.target.value)
-  }
-  const handleFilter = (event) => {
-    setFilter(event.target.value)
-  }
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    const nameObject = { name: newName, number: newNumber}
-    const nameExists = persons.some(person => person.name.toLowerCase() === newName.trim().toLowerCase())
+  const handleNameChange = (event) => setNewName(event.target.value)
+  const handleNumberChange = (event) => setNewNumber(event.target.value)
+  const handleFilter = (event) => setFilter(event.target.value)
 
-      if (nameExists) {
-        alert(`${newName.trim()} is already added to your phonebook`)
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!newName.trim() || !newNumber.trim()) return
+    const personObject = {
+      name: newName.trim(),
+      number: newNumber.trim()
+    }
+    const existingPerson = persons.find(p => p.name.toLowerCase() === newName.trim().toLowerCase())
+
+    if (existingPerson) {
+      if (!window.confirm(`${newName} is already added to the phonebook, replace the old number with a new one?`)) return
+      const updatedPerson = {...existingPerson, number: newNumber.trim()}
+      personsService
+        .update(existingPerson.id, updatedPerson)
+        .then(returnedPerson => {
+          setPersons(persons.map(p => (p.id !== existingPerson.id ? p : returnedPerson)))
+          setNewName('')
+          setNewNumber('')
+        })
+    }
+    else {
+      personsService
+      .create(personObject)
+      .then(returnedPerson => {
+        setPersons(persons.concat(returnedPerson))
         setNewName('')
         setNewNumber('')
-        return
-      }
-
-      setPersons(persons.concat(nameObject))
-      setNewName('')
-      setNewNumber('')
+      })
     }
+  }
+
+  const handleDelete = (person) => {
+    if(!window.confirm(`Are you sure you want to delete person: ${person.name}?`)) return
+    personsService
+      .remove(person.id)
+      .then(() => 
+        setPersons(persons.filter(p => p.id !== person.id))
+      )
+  }
 
   return (
     <div>
@@ -79,7 +79,7 @@ const App = () => {
       handleSubmit={handleSubmit}
       />
       <h2>Numbers</h2>
-      <Persons personsToShow={personsToShow}/>
+      <Persons personsToShow={personsToShow} handleDelete={handleDelete}/>
     </div>
   )
 }
