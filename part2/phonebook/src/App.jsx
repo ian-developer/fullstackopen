@@ -3,12 +3,15 @@ import personsService from './services/persons'
 import Persons from './components/Persons'
 import PersonForm from './components/PersonsForm'
 import Filter from './components/Filter'
+import Notification from './components/Notification'
 
 const App = () => {
   const [persons, setPersons] = useState([])
   const [newName, setNewName] = useState('')
   const [newNumber, setNewNumber] = useState('')
   const [filter, setFilter] = useState('')
+  const [successMessage, setSuccessMessage] = useState(null)
+  const [errorMessage, setErrorMessage] = useState(null)
 
   useEffect(() => {
       personsService
@@ -44,6 +47,17 @@ const App = () => {
           setPersons(persons.map(p => (p.id !== existingPerson.id ? p : returnedPerson)))
           setNewName('')
           setNewNumber('')
+          setSuccessMessage(`Changed ${existingPerson.name}'s number to ${updatedPerson.number}`)
+          setTimeout(() => {
+          setSuccessMessage(null)
+          }, 5000)
+        })
+        .catch( () => {
+          setErrorMessage(`Information of ${existingPerson.name} has already been removed from the server`)
+          setPersons(persons.filter(p => (p.id !== existingPerson.id)))
+          setTimeout(() => {
+          setErrorMessage(null)
+          }, 5000)
         })
     }
     else {
@@ -53,6 +67,10 @@ const App = () => {
         setPersons(persons.concat(returnedPerson))
         setNewName('')
         setNewNumber('')
+        setSuccessMessage(`Added ${newName.trim()}`)
+        setTimeout(() => {
+          setSuccessMessage(null)
+        }, 5000)
       })
     }
   }
@@ -64,11 +82,19 @@ const App = () => {
       .then(() => 
         setPersons(persons.filter(p => p.id !== person.id))
       )
+      .catch(() => {
+        setErrorMessage(`Information of ${person.name} has already been removed from the server`)
+        setPersons(persons.filter(p => (p.id !== person.id)))
+        setTimeout(() => {
+          setErrorMessage(null)
+          }, 5000)
+      })
   }
 
   return (
     <div>
       <h2>Phonebook</h2>
+      <Notification successMessage={successMessage} errorMessage={errorMessage}/>
       <Filter filter={filter} handleFilter={handleFilter}/>
       <h3>Add a new</h3>
       <PersonForm

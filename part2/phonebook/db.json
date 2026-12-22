@@ -18,7 +18,8 @@
     {
       "name": "Mary Poppendieck",
       "number": "39-23-6423122",
-      "id": "4"
+      "id": "Aek8UO_OEks"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
